@@ -175,8 +175,8 @@ function deleteImg($imageId)
     $db->rollbackTransaction();
     return json_encode($ret);
   }
-  quiet_unlink($row["fileLoc"]);
-  quiet_unlink($row["thumbLoc"]);
+  quiet_unlink(getDataPath($row["fileLoc"]));
+  quiet_unlink(getDataPath($row["thumbLoc"]));
   $db->commitTransaction();
   $ret = array();
   $ret["success"] = true;
@@ -230,8 +230,23 @@ function getExtension($mimeType)
 function uploadImage($fileName, $tmpFileName, $isVisible)
 {
   global $db; 
+  global $AD_CONFIG;
+
+  $dataRoot = isset($AD_CONFIG["DATA_ROOT"]) ? rtrim($AD_CONFIG["DATA_ROOT"], "/\\") : "/var/lib/albumDrop";
+  $imgDir = $dataRoot . "/images";
+  $thumbDir = $dataRoot . "/thumbs";
+
+  if (!is_dir($imgDir))
+  {
+    @mkdir($imgDir, 0750, true);
+  }
+  if (!is_dir($thumbDir))
+  {
+    @mkdir($thumbDir, 0750, true);
+  }
+
   $fileName = scrubName($fileName);
-  $destFileName = "data/images/".$fileName;
+  $destFileName = $imgDir . "/" . $fileName;
   if ($tmpFileName == "")
   {
     sendError("Error uploading file");
@@ -246,7 +261,7 @@ function uploadImage($fileName, $tmpFileName, $isVisible)
     $destFileName = $destFileName . "1";
   }
   copy($tmpFileName, $destFileName);
-  $thumbFileName = "data/thumbs/thumb".$fileName;
+  $thumbFileName = $thumbDir . "/thumb" . $fileName;
   while (file_exists($thumbFileName))
   {
     $thumbFileName = $thumbFileName . "1";
@@ -264,7 +279,9 @@ function uploadImage($fileName, $tmpFileName, $isVisible)
   $extension = getExtension($res["mimeType"]);
   $id = makeID();
   $isVisibleInt = $isVisible ? 1 : 0;
-  if (!$db->execute("INSERT INTO images (id, fileLoc, thumbLoc, originalName, isVisible, owner, height, width, thumbHeight, thumbWidth, extension) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", array($id, $destFileName, $thumbFileName, $fileName, $isVisibleInt, getCurrentUserId(), $res["height"], $res["width"], $res["thumbHeight"], $res["thumbWidth"], $extension)))
+  $relFileLoc = "images/" . basename($destFileName);
+  $relThumbLoc = ($thumbFileName === $destFileName) ? $relFileLoc : "thumbs/" . basename($thumbFileName);
+  if (!$db->execute("INSERT INTO images (id, fileLoc, thumbLoc, originalName, isVisible, owner, height, width, thumbHeight, thumbWidth, extension) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", array($id, $relFileLoc, $relThumbLoc, $fileName, $isVisibleInt, getCurrentUserId(), $res["height"], $res["width"], $res["thumbHeight"], $res["thumbWidth"], $extension)))
   {
     sendError("Upload failed. Database Error " . $db->error);
   }

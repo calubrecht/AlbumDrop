@@ -26,6 +26,9 @@ $AD_CONFIG["BANNER_NAME"] = "Album Drop";
 $AD_CONFIG["PASSWORD_RECOVERY_FROM"] = "passwordRecovery@albumdrop";
 $AD_CONFIG["ALLOW_REGISTRATION"] = true;
 
+// Directory where image data and thumbnails are stored (outside DOCUMENT_ROOT)
+$AD_CONFIG["DATA_ROOT"] = "/var/lib/albumDrop";
+
 if(file_exists("include/config_local.php"))
 {
   include "include/config_local.php";

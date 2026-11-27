@@ -49,6 +49,13 @@ function send403()
   die();
 }
 
+function getDataPath($relativePath)
+{
+  global $AD_CONFIG;
+  $dataRoot = isset($AD_CONFIG["DATA_ROOT"]) ? rtrim($AD_CONFIG["DATA_ROOT"], "/\\") : "/var/lib/albumDrop";
+  return $dataRoot . "/" . ltrim($relativePath, "/\\");
+}
+
 function getFileByID($id, $thumb=false)
 {
   global $db; 
@@ -76,7 +83,7 @@ function getFileByID($id, $thumb=false)
       send404();
     }
   }
-  getFileByName($fileName, $results["originalName"]);
+  getFileByName(getDataPath($fileName), $results["originalName"]);
 }
 
 function getFileByName($fileName, $originalName)
